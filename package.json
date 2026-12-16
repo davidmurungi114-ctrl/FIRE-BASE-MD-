@@ -1,15 +1,18 @@
 {
   "name": "fire-base-md",
   "version": "1.0.0",
-  "description": "FIRE BASE MD - Powered by COOLGUY TECH WRLD UG",
+  "description": "FIRE BASE MD - A powerful WhatsApp Bot",
   "main": "index.js",
-  "type": "commonjs",
-  "scripts": { "start": "node index.js" },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "author": "COOLGUY TECH WRLD UG",
+  "license": "MIT",
   "dependencies": {
-    "@whiskeysockets/baileys": "^6.7.18",
-    "pino": "^9.0.0",
+    "@whiskeysockets/baileys": "^6.7.8",
+    "pino": "^9.4.0",
     "qrcode-terminal": "^0.12.0",
-    "axios": "^1.7.0",
-    "fs-extra": "^11.0.0"
+    "awesome-phonenumber": "^7.2.0",
+    "fs-extra": "^11.2.0"
   }
 }
