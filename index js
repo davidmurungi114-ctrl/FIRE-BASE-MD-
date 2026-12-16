@@ -1,0 +1,79 @@
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require("@whiskeysockets/baileys");
+const pino = require("pino");
+const readline = require("readline");
+const config = require("./config");
+
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const question = (q) => new Promise(res => rl.question(q, res));
+
+async function start() {
+  const { state, saveCreds } = await useMultiFileAuthState("session");
+  const sock = makeWASocket({
+    logger: pino({ level: "silent" }),
+    auth: state,
+    printQRInTerminal: false,
+    browser: ["FIRE BASE MD", "Chrome", "1.0.0"]
+  });
+
+  if (!sock.authState.creds.registered) {
+    console.log("🔥 Welcome to FIRE BASE MD");
+    console.log("Powered by COOLGUY TECH WRLD UG 🇺🇬");
+    console.log("Please type your WhatsApp number 😍");
+    const num = await question("Format: 256781539746 (without + or spaces) : ");
+    const code = await sock.requestPairingCode(num.trim());
+    console.log(`\n✅ YOUR PAIRING CODE: ${code}\nGo to WhatsApp > Linked Devices > Link with Code\n`);
+  }
+
+  sock.ev.on("creds.update", saveCreds);
+
+  sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
+    if (connection === "close") {
+      const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+      console.log("Connection closed, reconnecting...");
+      if (shouldReconnect) start();
+    } else if (connection === "open") {
+      console.log("✅ FIRE BASE MD CONNECTED SUCCESSFULLY");
+      console.log("Powered by COOLGUY TECH WRLD UG 🇺🇬");
+    }
+  });
+
+  sock.ev.on("messages.upsert", async ({ messages }) => {
+    const m = messages[0];
+    if (!m.message || m.key.fromMe) return;
+    const text = m.message.conversation || m.message.extendedTextMessage?.text || "";
+    const from = m.key.remoteJid;
+
+    if (text === ".menu" || text === ".help" || text === ".alive") {
+      const menu = `🔥 *FIRE BASE MD* 🔥\n\n` +
+      `👋 Hello! I am FIRE BASE MD\n` +
+      `⚡ Prefix: .\n` +
+      `👑 Owner: COOLGUY TECH WRLD UG\n\n` +
+      `*COMMANDS:*\n` +
+      `• .menu - Show Menu\n` +
+      `• .ping - Check Speed\n` +
+      `• .alive - Check Bot Alive\n` +
+      `• .owner - Contact Owner\n` +
+      `• .group - Join Group\n` +
+      `• .channel - Follow Channel\n\n` +
+      `📢 Group: ${config.groupLink}\n` +
+      `📢 Channel: ${config.channelLink}\n\n` +
+      `━━━━━━━━━━━━━━\n` +
+      `*Powered by COOLGUY TECH WRLD UG 🇺🇬*`;
+      await sock.sendMessage(from, { image: { url: config.menuImage }, caption: menu });
+    }
+
+    if (text === ".ping") {
+      await sock.sendMessage(from, { text: "🏓 Pong! FIRE BASE MD is Fast ⚡\n\nPowered by COOLGUY TECH WRLD UG 🇺🇬" });
+    }
+    if (text === ".owner") {
+      await sock.sendMessage(from, { text: `👑 *OWNER*\n\nName: COOLGUY TECH WRLD UG\nNumber: wa.me/256781539746\n\nPowered by COOLGUY TECH WRLD UG 🇺🇬` });
+    }
+    if (text === ".group") {
+      await sock.sendMessage(from, { text: `📢 *JOIN OUR GROUP*\n\n${config.groupLink}\n\nPowered by COOLGUY TECH WRLD UG 🇺🇬` });
+    }
+    if (text === ".channel") {
+      await sock.sendMessage(from, { text: `📢 *FOLLOW OUR CHANNEL*\n\n${config.channelLink}\n\nPowered by COOLGUY TECH WRLD UG 🇺🇬` });
+    }
+  });
+}
+start();
